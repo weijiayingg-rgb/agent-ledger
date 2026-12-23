@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "filesystem-demo": {
+      "command": "node",
+      "args": ["server-filesystem.js", "/tmp/demo"],
+      "env": {
+        "DEMO_MODE": "readonly"
+      }
+    }
+  }
+}

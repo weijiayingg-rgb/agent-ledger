@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+tests/fixtures/large_instruction/CLAUDE.md text eol=lf
+tests/fixtures/codex_truncated/cwd/AGENTS.md text eol=lf

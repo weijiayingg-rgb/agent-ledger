@@ -1,0 +1,25 @@
+# cargo-dist configuration for agent-ledger.
+#
+# Archives and SHA-256 checksums for all four release targets are produced by
+# `.github/workflows/release.yml` using cargo-dist conventions:
+#   ledger-aarch64-apple-darwin.tar.gz        (+ .sha256)
+#   ledger-x86_64-apple-darwin.tar.gz         (+ .sha256)
+#   ledger-x86_64-unknown-linux-musl.tar.gz   (+ .sha256)
+#   ledger-x86_64-pc-windows-msvc.zip         (+ .sha256)
+#
+# Installers: shell (macOS/Linux) and PowerShell (Windows).
+
+[workspace]
+members = ["cargo:."]
+
+[dist]
+cargo-dist-version = "0.28.0"
+ci = "github"
+installers = ["shell", "powershell"]
+checksum = "sha256"
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-unknown-linux-musl",
+  "x86_64-pc-windows-msvc",
+]

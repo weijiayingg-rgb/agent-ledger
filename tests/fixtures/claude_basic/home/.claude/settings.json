@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": ["Read"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.stop_hook_active // false' | head -c 200"
+          }
+        ]
+      }
+    ]
+  }
+}
