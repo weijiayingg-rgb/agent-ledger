@@ -33,6 +33,25 @@ fn write_mcp_json(home: &Path, servers_json: &str) {
     std::fs::write(cwd.join(".mcp.json"), servers_json).expect("write .mcp.json");
 }
 
+/// Build `.mcp.json` via serde_json so platform path separators (e.g.
+/// Windows backslashes in the binary path) are escaped correctly.
+fn write_mcp_server(home: &Path, name: &str, server: serde_json::Value) {
+    let cwd = home.join("cwd");
+    std::fs::create_dir_all(&cwd).expect("create cwd");
+    let mut servers = serde_json::Map::new();
+    servers.insert(name.to_string(), server);
+    let config = serde_json::json!({ "mcpServers": servers });
+    std::fs::write(cwd.join(".mcp.json"), config.to_string()).expect("write .mcp.json");
+}
+
+fn mock_server_config(mock_mode: &str) -> serde_json::Value {
+    serde_json::json!({
+        "command": ledger_bin().to_string_lossy(),
+        "args": [],
+        "env": { "AGENT_LEDGER_INTERNAL_MOCK_MCP": mock_mode }
+    })
+}
+
 #[test]
 fn default_attribution_uses_static_est_and_never_connects_to_network() {
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -108,13 +127,7 @@ fn session_log_backfill_overrides_static_estimate() {
 #[test]
 fn probe_mock_stdio_responder_reports_tools() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    write_mcp_json(
-        tmp.path(),
-        &format!(
-            r#"{{"mcpServers":{{"mock":{{"command":"{}","args":[],"env":{{"AGENT_LEDGER_INTERNAL_MOCK_MCP":"ok"}}}}}}}}"#,
-            ledger_bin().display()
-        ),
-    );
+    write_mcp_server(tmp.path(), "mock", mock_server_config("ok"));
     let mut assets = scan_mcp_assets(tmp.path());
     let warnings = attribute_mcp(&mut assets, tmp.path(), true, 5_000, &CharApprox);
     assert!(warnings.is_empty(), "warnings: {warnings:?}");
@@ -128,13 +141,7 @@ fn probe_mock_stdio_responder_reports_tools() {
 #[test]
 fn probe_failure_falls_back_to_static_est_with_warning() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    write_mcp_json(
-        tmp.path(),
-        &format!(
-            r#"{{"mcpServers":{{"mock-fail":{{"command":"{}","args":[],"env":{{"AGENT_LEDGER_INTERNAL_MOCK_MCP":"fail"}}}}}}}}"#,
-            ledger_bin().display()
-        ),
-    );
+    write_mcp_server(tmp.path(), "mock-fail", mock_server_config("fail"));
     let mut assets = scan_mcp_assets(tmp.path());
     let warnings = attribute_mcp(&mut assets, tmp.path(), true, 5_000, &CharApprox);
     assert_eq!(warnings.len(), 1);
@@ -148,13 +155,7 @@ fn probe_failure_falls_back_to_static_est_with_warning() {
 #[test]
 fn probe_timeout_falls_back_quickly() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    write_mcp_json(
-        tmp.path(),
-        &format!(
-            r#"{{"mcpServers":{{"mock-hang":{{"command":"{}","args":[],"env":{{"AGENT_LEDGER_INTERNAL_MOCK_MCP":"hang"}}}}}}}}"#,
-            ledger_bin().display()
-        ),
-    );
+    write_mcp_server(tmp.path(), "mock-hang", mock_server_config("hang"));
     let mut assets = scan_mcp_assets(tmp.path());
     let started = Instant::now();
     let warnings = attribute_mcp(&mut assets, tmp.path(), true, 300, &CharApprox);
@@ -169,13 +170,7 @@ fn probe_timeout_falls_back_quickly() {
 #[test]
 fn probe_big_mock_server_exceeds_single_server_threshold() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    write_mcp_json(
-        tmp.path(),
-        &format!(
-            r#"{{"mcpServers":{{"mock-big":{{"command":"{}","args":[],"env":{{"AGENT_LEDGER_INTERNAL_MOCK_MCP":"big"}}}}}}}}"#,
-            ledger_bin().display()
-        ),
-    );
+    write_mcp_server(tmp.path(), "mock-big", mock_server_config("big"));
     let mut assets = scan_mcp_assets(tmp.path());
     let warnings = attribute_mcp(&mut assets, tmp.path(), true, 5_000, &CharApprox);
     assert!(warnings.is_empty(), "warnings: {warnings:?}");
